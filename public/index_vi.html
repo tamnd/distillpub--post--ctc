@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+
+<head>
+<meta charset="utf-8"/><link href="thumbnail.jpg" rel="icon" type="image/jpeg"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<script src="https://distill.pub/template.v2.js"></script>
+<style>
+   .column-to-row-captioned {
+      width: 100%;
+      display: grid;
+      grid-auto-rows: min-content;
+      grid-column-gap: 30px;
+      grid-row-gap: 30px;
+      grid-auto-flow: row;
+   }
+
+   @media(min-width: 512px) {
+     .column-to-row-captioned {
+        grid-auto-columns: 1fr;
+        grid-auto-flow: column;
+      }
+   }
+
+   .hmm-grid {
+      margin-left: auto;
+      margin-right: auto;
+      display: grid;
+      grid-template-columns: 18% 18% 55%;
+      grid-column: page;
+      grid-column-gap: 5%;
+      max-width: 750px;
+   }
+    .figure-math {
+      margin-left: 1em;
+    }
+  </style>
+</head>
+
+<distill-header></distill-header>
+<d-front-matter>
+<script id="distill-front-matter" type="text/json">{
+  "title": "Mô Hình Hóa Chuỗi Với CTC",
+  "description": "Hướng dẫn trực quan về Connectionist Temporal Classification, thuật toán dùng để huấn luyện mạng nơ-ron sâu cho nhận dạng giọng nói, chữ viết tay và nhiều bài toán chuỗi khác.",
+  "authors": [
+    {
+      "author": "Awni Hannun",
+      "authorURL": "http://ai.stanford.edu/~awni/",
+      "affiliation": "Stanford University",
+      "affiliationURL": "http://cs.stanford.edu/"
+    }
+  ]
+}</script>
+</d-front-matter>
+<d-title>
+<h1><span>Mô Hình Hóa Chuỗi</span> <span>Với CTC</span></h1>
+<p>Hướng dẫn trực quan về Connectionist Temporal Classification, thuật toán huấn luyện mạng nơ-ron sâu cho nhận dạng giọng nói, chữ viết tay và các bài toán chuỗi khác.</p>
+<figure style="width:100%;grid-column:page;display:grid;grid-auto-flow:row;border-top: 1px solid rgba(0, 0, 0, 0.2); padding-top: 30px;">
+<link href="assets/collapse_ctc.css" rel="stylesheet" type="text/css"/>
+<div style="padding-bottom:3%">
+  Cách CTC thu gọn chuỗi
+  </div>
+<div style="display:grid;grid-template-columns:12% 76% 12%;margin-bottom:1%;">
+<figcaption class="caption_text" style="padding-top:10%;">
+    Với đầu vào,<br/> như tiếng nói
+    </figcaption>
+<img src="assets/speech.svg" style="width:98%"/>
+</div>
+<div style="display:grid;grid-template-columns:12% 76% 12%">
+<div>
+<figcaption class="caption_text" style="padding-top:3%;">
+    Dự đoán một <br/>chuỗi <br/>token
+    </figcaption>
+</div>
+<div autocorrect="off" contenteditable="true" id="alignment" spellcheck="false"></div>
+<div>
+<figcaption class="return_text" style="line-height:180%;padding-top:.5vw">
+    Dùng <span id="return_botton">return</span> để<br/> nhập blank <d-math>(\epsilon)</d-math>
+</figcaption>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:12% 76% 12%">
+<div>
+<figcaption class="caption_text" style="padding-top:35%;">Gộp ký tự lặp,<br/>bỏ <d-math>\epsilon</d-math></figcaption>
+<figcaption class="caption_text" style="padding-top:47%;">Đầu ra cuối</figcaption>
+</div>
+<div>
+<svg id="collapse_output" style="width:94.5%;padding-left:1.15vw" viewbox="0 0 670 170">
+<g id="merge_g" transform="translate(0, 40)">
+<rect fill="#f0f0f0" height="40" width="40"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="42"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="84"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="126"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="168"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="210"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="252"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="294"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="336"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="378"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="420"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="462"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="504"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="546"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="588"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="630"></rect>
+</g>
+<g id="final_g" transform="translate(0, 120)">
+<rect fill="#f0f0f0" height="40" width="40"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="42"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="84"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="126"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="168"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="210"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="252"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="294"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="336"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="378"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="420"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="462"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="504"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="546"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="588"></rect>
+<rect fill="#f0f0f0" height="40" width="40" x="630"></rect>
+</g>
+<g id="paths"></g>
+</svg>
+</div>
+</div>
+</figure>
+<script src="index.bundle.js"></script>
+</d-title>
+<d-article>
+<h2>Giới Thiệu</h2>
+<p>Hãy bắt đầu với nhận dạng giọng nói. Ta có các đoạn âm thanh và bản chép lời tương ứng, nhưng không biết từng ký tự trong bản chép lời khớp với đoạn âm thanh nào. Chính khoảng trống căn chỉnh này làm việc huấn luyện khó hơn nhiều so với vẻ ngoài ban đầu.</p>
+<p>Không có căn chỉnh, các cách học có giám sát đơn giản không còn dùng được. Ta có thể đặt luật như “một ký tự ứng với mười khung đầu vào”, nhưng tốc độ nói thay đổi liên tục nên luật đó dễ sai. Cũng có thể căn chỉnh thủ công từng ký tự, nhưng với dữ liệu đủ lớn thì việc này quá tốn thời gian.</p>
+<p>Vấn đề này không chỉ xuất hiện trong giọng nói. Nhận dạng chữ viết tay từ ảnh hoặc nét bút là một ví dụ; gán nhãn hành động trong video là một ví dụ khác.</p>
+<figure class="column-to-row-captioned">
+<div>
+<img src="assets/handwriting_recognition.svg"/>
+<figcaption>
+<strong>Nhận dạng chữ viết tay:</strong> The input can be
+    <d-math>(x,y)</d-math> coordinates of a pen stroke or
+    pixels in an image.
+    </figcaption>
+</div>
+<div>
+<img src="assets/speech_recognition.svg"/>
+<figcaption>
+<strong>Nhận dạng giọng nói:</strong> The input can be a spectrogram or some
+    other frequency based feature extractor.
+    </figcaption>
+</div>
+</figure>
+<p>Connectionist Temporal Classification, hay CTC, là cách vượt qua việc không biết căn chỉnh giữa đầu vào và đầu ra. Nó đặc biệt phù hợp với những ứng dụng như nhận dạng giọng nói và chữ viết tay.</p>
+<hr/>
+<p>Nói hình thức hơn, ta muốn ánh xạ một chuỗi đầu vào X, chẳng hạn âm thanh, sang một chuỗi đầu ra Y, chẳng hạn bản chép lời. Mục tiêu là học ánh xạ chính xác từ X sang Y.</p>
+<p>Có ba trở ngại chính đối với học có giám sát thông thường:</p>
+<ul>
+<li>Cả X và Y đều có thể có độ dài thay đổi.</li>
+<li>Tỉ lệ độ dài giữa X và Y có thể thay đổi.</li>
+<li>Ta không có căn chỉnh chính xác giữa các phần tử của X và Y.</li>
+</ul>
+<p>CTC giải quyết các trở ngại này bằng cách gán cho mỗi X một phân phối xác suất trên mọi chuỗi Y khả dĩ. Phân phối đó có thể dùng để suy ra đầu ra có khả năng cao, hoặc để đánh giá xác suất của một đầu ra đã cho.</p>
+<p>Không phải mọi cách tính loss và suy luận đều khả thi. Với CTC, cả hai việc này phải được thực hiện hiệu quả.</p>
+<p>Hàm mất mát: với một đầu vào, ta muốn mô hình đặt xác suất cao nhất cho đáp án đúng. Vì vậy cần tính hiệu quả xác suất có điều kiện p(Y|X), và hàm này phải khả vi để có thể huấn luyện bằng gradient descent.</p>
+<p>Suy luận: sau khi huấn luyện, ta muốn tìm một Y có khả năng cao với X đã cho. Lý tưởng là tìm nghiệm tối ưu hiệu quả; với CTC ta chấp nhận một nghiệm xấp xỉ đủ rẻ để tính.</p>
+<h2 id="the-algorithm">Thuật Toán</h2>
+<p>CTC có thể gán xác suất cho mọi Y ứng với một X. Chìa khóa nằm ở cách CTC hiểu các căn chỉnh giữa chuỗi đầu vào và chuỗi đầu ra.</p>
+<h3 id="the-alignment">Căn Chỉnh</h3>
+<p>CTC không cần căn chỉnh cho trước. Tuy nhiên, để tính xác suất của một đầu ra, nó cộng xác suất trên tất cả các căn chỉnh có thể tạo ra đầu ra đó.</p>
+<p>Để thấy dạng căn chỉnh của CTC, xét ví dụ đầu vào dài sáu bước và đầu ra [c, a, t]. Một cách ngây thơ là gán mỗi bước đầu vào cho một ký tự rồi gộp các ký tự lặp.</p>
+<figure style="width:100%;">
+<img src="assets/naive_alignment.svg" style="max-width:350px"/>
+</figure>
+<p>Cách ngây thơ này có hai lỗi.</p>
+<ul>
+<li>Chạy beam search trên một đầu vào bất kỳ.</li>
+<li>Lưu đầu ra suy luận và điểm số tương ứng.</li>
+</ul>
+<p>CTC thêm một token đặc biệt gọi là blank, ký hiệu epsilon. Token này không tương ứng với ký tự đầu ra nào và sẽ bị xóa khi thu gọn chuỗi.</p>
+<p>Mỗi căn chỉnh CTC có cùng độ dài với đầu vào. Một căn chỉnh hợp lệ là căn chỉnh sau khi gộp lặp và xóa blank sẽ cho đúng Y.</p>
+<figure style="width:100%;">
+<img src="assets/ctc_alignment_steps.svg" style="max-width:550px"/>
+</figure>
+<p>Nếu Y có hai ký tự giống nhau liên tiếp, một căn chỉnh hợp lệ phải có blank ở giữa chúng. Nhờ vậy “hello” và “helo” được phân biệt.</p>
+<p>Quay lại đầu ra [c, a, t] với đầu vào dài sáu bước. Hình dưới cho vài căn chỉnh hợp lệ và không hợp lệ.</p>
+<figure style="width:100%;">
+<img src="assets/valid_invalid_alignments.svg" style="max-width:550px"/>
+</figure>
+<p>Căn chỉnh CTC có vài tính chất quan trọng: đơn điệu, nhiều-về-một, và đầu ra không thể dài hơn đầu vào.</p>
+<h3 id="loss-function">Hàm Mất Mát</h3>
+<p>Các căn chỉnh CTC cho ta một cách tự nhiên để đi từ xác suất tại từng bước thời gian đến xác suất của cả chuỗi đầu ra.</p>
+<figure style="width:100%;">
+<img src="assets/full_collapse_from_audio.svg" style="max-width:600px"/>
+</figure>
+<p>Với một cặp (X, Y), mục tiêu CTC là tổng xác suất của mọi căn chỉnh hợp lệ tạo ra Y.</p>
+<figure class="figure-math" style="width:100%;">
+<div style="display:grid;grid-template-rows:70% 30%;margin-top: -2.5em;">
+<div style="display:grid;grid-template-columns:20% 20% 30%;grid-column-gap:5%">
+<div style="line-height:75px;min-width:125px;">
+<d-math block="">p(Y \mid X) \;\; =</d-math>
+</div>
+<div style="line-height:75px;">
+<d-math block="">\sum_{A \in \mathcal{A}_{X,Y}}</d-math>
+</div>
+<div style="line-height:75px;">
+<d-math block="">\prod_{t=1}^T \; p_t(a_t \mid X)</d-math>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:20% 20% 30%;grid-column-gap:5%">
+<figcaption>
+    The CTC conditional <strong>probability</strong>
+</figcaption>
+<figcaption>
+<strong>marginalizes</strong> over the set of valid alignments
+    </figcaption>
+<figcaption>
+    computing the <strong>probability</strong> for a single alignment step-by-step.
+    </figcaption>
+</div>
+</div>
+</figure>
+<p>Mô hình CTC thường dùng RNN để ước lượng phân phối xác suất tại từng bước thời gian. RNN hữu ích vì nó đưa ngữ cảnh của đầu vào vào dự đoán, nhưng CTC không bắt buộc phải dùng RNN.</p>
+<p>Nếu tính trực tiếp, loss CTC rất đắt vì số căn chỉnh có thể khổng lồ.</p>
+<p>May mắn là ta có thể tính nhanh bằng quy hoạch động. Ý tưởng chính: nếu hai căn chỉnh đi đến cùng một trạng thái tại cùng một thời điểm, ta có thể gộp chúng.</p>
+<figure class="column-to-row-captioned">
+<div>
+<img src="assets/all_alignments.svg" style="max-width:350px;margin-bottom: 1em;"/>
+<figcaption>
+    Cộng trên mọi căn chỉnh có thể rất tốn kém.
+    </figcaption>
+</div>
+<div>
+<img src="assets/merged_alignments.svg" style="max-width:350px;margin-bottom: 1em;"/>
+<figcaption>
+    Quy hoạch động gộp các căn chỉnh trùng trạng thái, nên nhanh hơn nhiều.
+    </figcaption>
+</div>
+</figure>
+<p>Vì có thể có blank trước, sau, và giữa các token của Y, thuật toán thường làm việc với chuỗi Z, là Y đã được chèn blank ở các vị trí đó.</p>
+<p>Gọi alpha là điểm số của các căn chỉnh đã được gộp tại một nút. Từ các alpha ở bước trước, ta tính được alpha ở bước hiện tại.</p>
+<p>Trường hợp 1:</p>
+<div>
+<figure style="width:165px;float:right;margin-top:0px;margin-bottom:10px; margin-left:12%;">
+<img src="assets/cost_no_skip.svg"/>
+</figure>
+<p>Khi không được nhảy qua token trước đó trong Z, chỉ có hai vị trí ở bước trước có thể chuyển tới nút hiện tại.</p>
+</div>
+<p>Điều này bảo đảm ta không bỏ qua ký tự cần thiết và không làm mất blank giữa các ký tự lặp.</p>
+<figure class="figure-math" style="width:100%;">
+<div style="max-width:590px;display:grid;grid-template-columns:10% 40% 40%;grid-column-gap:5%">
+<div>
+<d-math>\alpha_{s, t} \; =</d-math>
+</div>
+<div>
+<d-math>(\alpha_{s-1, t-1} + \alpha_{s, t-1}) \quad\quad \cdot</d-math>
+<figcaption style="padding-top:10px">
+    Xác suất CTC của hai dãy con hợp lệ sau
+    <d-math>t-1</d-math> bước đầu vào.
+    </figcaption>
+</div>
+<div>
+<d-math>p_t(z_{s} \mid X)</d-math>
+<figcaption style="padding-top:10px">
+    Xác suất của ký tự hiện tại tại bước đầu vào <d-math>t.</d-math>
+</figcaption>
+</div>
+</div></figure>
+<div>
+<figure style="width:150px;float:right;margin-top:20px;margin-bottom:0px;margin-left:15%;">
+<img src="assets/cost_regular.svg"/>
+</figure>
+<p>Trường hợp 2:</p>
+<p>Khi token trước là blank nằm giữa hai ký tự khác nhau, ta được phép nhảy qua nó. Khi đó có ba vị trí ở bước trước có thể chuyển tới.</p>
+</div>
+<figure class="figure-math" style="width:100%;">
+<div style="max-width:600px;display:grid;grid-template-columns:10% 50% 30%;grid-column-gap:5%">
+<div>
+<d-math>\alpha_{s, t} \; =</d-math>
+</div>
+<div>
+<d-math>(\alpha_{s-2, t-1} + \alpha_{s-1, t-1} + \alpha_{s, t-1}) \quad\quad \cdot</d-math>
+<figcaption style="padding-top:10px">
+    Xác suất CTC của ba dãy con hợp lệ sau
+    <d-math>t-1</d-math> bước đầu vào.
+    </figcaption>
+</div>
+<div>
+<d-math>p_t(z_{s} \mid X)</d-math>
+<figcaption style="padding-top:10px">
+    Xác suất của ký tự hiện tại tại bước đầu vào <d-math>t.</d-math>
+</figcaption>
+</div>
+</div></figure>
+<p>Hình dưới minh họa phép tính của quy hoạch động. Mỗi căn chỉnh hợp lệ tương ứng với một đường đi trong đồ thị.</p>
+<figure style="width:100%;">
+<figcaption style="position:absolute; left:0px; top:100px;">
+    đầu ra<br/>
+<d-math>Y =</d-math> [a, b]
+  </figcaption>
+<figcaption style="position:absolute; left:170px; top: 0px;">
+    đầu vào, <d-math>X</d-math>
+</figcaption>
+<div style="position:relative;left:80px;top:30px;margin-bottom: 30px;">
+<img src="assets/ctc_cost.svg" style="width:85%"/>
+<figcaption style="max-width:350px;width:85%;">
+    Nút <d-math>(s, t)</d-math> trong hình biểu diễn
+    <d-math>\alpha_{s, t}</d-math> – the CTC score of
+    the subsequence <d-math>Z_{1:s}</d-math> after
+    <d-math>t</d-math> bước đầu vào.
+    </figcaption>
+</div>
+</figure>
+<p>Có hai nút bắt đầu và hai nút kết thúc hợp lệ vì blank ở đầu và cuối chuỗi là tùy chọn. Xác suất đầy đủ là tổng của hai nút cuối.</p>
+<p>Sau khi tính loss hiệu quả, ta có thể lấy gradient và huấn luyện mô hình. Loss CTC khả vi theo xác suất đầu ra tại từng bước, nên có thể lan truyền ngược như thường lệ.</p>
+<p>Với tập huấn luyện, ta tối ưu tham số bằng cách tối thiểu hóa negative log-likelihood thay vì tối đa hóa likelihood trực tiếp.</p>
+<h3 id="inference">Suy Luận</h3>
+<p>Sau khi huấn luyện, bài toán suy luận là tìm đầu ra có xác suất cao cho một đầu vào đã cho.</p>
+<d-math block="">
+Y^* \enspace = \enspace {\mathop{\text{argmax}}\limits_{Y}} \enspace p(Y \mid X)
+</d-math>
+<p>Một heuristic đơn giản là chọn token có xác suất cao nhất tại mỗi bước thời gian.</p>
+<d-math block="">
+A^* \enspace = \enspace {\mathop{\text{argmax}}\limits_{A}} \enspace  \prod_{t=1}^{T} \; p_t(a_t \mid X)
+</d-math>
+<p>Sau đó gộp các ký tự lặp và xóa blank để thu được Y.</p>
+<p>Heuristic này thường ổn khi phần lớn xác suất nằm trên một căn chỉnh duy nhất, nhưng có thể sai vì một đầu ra có thể có rất nhiều căn chỉnh.</p>
+<p>Ví dụ, hai căn chỉnh của [a] riêng lẻ có thể kém [b], nhưng tổng xác suất của chúng lại lớn hơn [b]. Khi đó chọn căn chỉnh tốt nhất sẽ bỏ lỡ đầu ra đúng hơn.</p>
+<p>Beam search sửa vấn đề này bằng cách giữ nhiều giả thuyết cùng lúc. Beam lớn hơn tốn tính toán hơn nhưng tiến gần nghiệm tốt hơn.</p>
+<p>Beam search chuẩn mở rộng từng giả thuyết bằng mọi ký tự có thể, rồi chỉ giữ lại các ứng viên tốt nhất.</p>
+<figure style="width:100%;">
+<img src="assets/beam_search.svg"/>
+<figcaption style="max-width:300px;">
+  Beam search chuẩn với bảng chữ cái
+  <d-math>\{\epsilon, a, b\}</d-math> và beam size bằng ba.
+  </figcaption>
+</figure>
+<p>Với CTC, beam không nên lưu căn chỉnh thô mà nên lưu prefix sau khi gộp lặp và xóa blank. Điểm của một prefix là tổng điểm của mọi căn chỉnh dẫn tới nó.</p>
+<figure style="margin-left:auto; margin-right: auto; grid-column:page; width:100%; max-width:900px;">
+<object data="assets/prefix_beam_search.svg" style="width:100%" type="image/svg+xml"></object>
+<figcaption style="max-width:300px;">
+  Beam search cho CTC với bảng chữ cái đầu ra
+  <d-math>\{\epsilon, a, b\}</d-math>
+  và beam size bằng ba.
+  </figcaption>
+</figure>
+<p>Khi mở rộng một prefix bằng ký tự lặp, cùng một ký tự có thể tạo ra hai prefix đầu ra khác nhau; vì vậy cần xử lý riêng trường hợp kết thúc bằng blank.</p>
+<p>Khi thêm [a] để tạo [a, a], chỉ phần điểm của các căn chỉnh kết thúc bằng blank được dùng. Nếu không mở rộng prefix, ta dùng phần không kết thúc bằng blank.</p>
+<p>Vì vậy mỗi prefix trong beam cần hai xác suất: xác suất các căn chỉnh kết thúc bằng blank và xác suất các căn chỉnh không kết thúc bằng blank.</p>
+<figure style="margin-left:auto; margin-right: auto; grid-column:page; width:100%; max-width:900px;">
+<object data="assets/prefix_beam_search_single.svg" style="width:100%" type="image/svg+xml"></object>
+</figure>
+<p>Hiện thực thuật toán không dài, nhưng đặc và dễ sai; nên kiểm thử cẩn thận.</p>
+<p>Trong nhận dạng giọng nói, thêm mô hình ngôn ngữ vào suy luận thường cải thiện độ chính xác. Ta có thể đưa nó vào như một nhân tử của bài toán suy luận.</p>
+<figure class="figure-math" style="width:100%;">
+<div style="max-width:570px;display:grid;grid-auto-flow:column;grid-auto-columns:auto;grid-column-gap:5%">
+<div>
+<d-math>Y^* \enspace = \enspace {\mathop{\text{argmax}}\limits_{Y}} <d-math>
+</d-math></d-math></div>
+<div>
+<d-math>p(Y \mid X) \quad \cdot</d-math>
+<figcaption style="padding-top:1vw">
+      Xác suất có điều kiện của CTC.
+      </figcaption>
+</div>
+<div>
+<d-math>p(Y)^\alpha \quad \cdot</d-math>
+<figcaption style="padding-top:1vw;">
+      Xác suất của mô hình ngôn ngữ.
+      </figcaption>
+</div>
+<div>
+<d-math>L(Y)^\beta</d-math>
+<figcaption style="padding-top:1vw">
+      Hệ số thưởng chèn “từ”.
+      </figcaption>
+</div>
+</div>
+</figure>
+<p>Hàm L(Y) đo độ dài của Y theo token của mô hình ngôn ngữ và đóng vai trò thưởng chèn từ. Với mô hình ngôn ngữ theo từ, nó đếm số từ; với mô hình theo ký tự, nó đếm số ký tự.</p>
+<p>Điểm mô hình ngôn ngữ chỉ được thêm khi prefix được mở rộng, nên tìm kiếm có xu hướng ưu tiên prefix ngắn. Hệ số thưởng chèn từ bù lại xu hướng này.</p>
+<h2 id="properties-of-ctc">Các Tính Chất Của CTC</h2>
+<p>Bây giờ ta xem kỹ hơn các tính chất và đánh đổi của CTC.</p>
+<h3 id="conditional-independence">Độc Lập Có Điều Kiện</h3>
+<p>Một hạn chế thường được nhắc đến của CTC là giả định độc lập có điều kiện giữa các đầu ra.</p>
+<script>
+(function localizeGeneratedDistillLabels() {
+  var labels = {
+    'AUTHORS': 'TÁC GIẢ',
+    'Authors': 'TÁC GIẢ',
+    'AFFILIATIONS': 'ĐƠN VỊ',
+    'Affiliations': 'ĐƠN VỊ',
+    'PUBLISHED': 'XUẤT BẢN',
+    'Published': 'XUẤT BẢN',
+    'Not published yet.': 'Chưa xuất bản.',
+    'DOI': 'DOI',
+    'No DOI yet.': 'Chưa có DOI.'
+  };
+  function apply() {
+    document.querySelectorAll('d-byline h3').forEach(function(label) {
+      var value = label.textContent.trim();
+      if (labels[value]) label.textContent = labels[value];
+    });
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var node;
+    while ((node = walker.nextNode())) {
+      var value = node.nodeValue.trim();
+      if (labels[value]) node.nodeValue = node.nodeValue.replace(value, labels[value]);
+    }
+  }
+  document.addEventListener('DOMContentLoaded', apply);
+  window.addEventListener('load', apply);
+  setTimeout(apply, 500);
+  setTimeout(apply, 1500);
+})();
+</script>
+</d-article>
+<d-appendix>
+<h3 id="bibliographi_notes">Ghi Chú Tài Liệu</h3>
+<p>Thuật toán CTC được Graves và cộng sự công bố lần đầu năm 2006. Các thí nghiệm đầu tiên dùng TIMIT, một benchmark nhận dạng âm vị phổ biến; Chương 7 trong luận án của Graves cũng trình bày CTC rất chi tiết.</p>
+<p>Một trong những ứng dụng CTC đầu tiên cho nhận dạng giọng nói từ vựng lớn là công trình của Graves và cộng sự năm 2014. Sau đó Hannun và cộng sự chứng minh các hệ nhận dạng giọng nói dựa trên CTC đạt kết quả hàng đầu trên benchmark lớn hơn.</p>
+<p>CTC cũng thành công trong nhiều bài toán khác như nhận dạng chữ viết tay trực tuyến, đọc khẩu hình từ video, nhận dạng hành động và phát hiện từ khóa trong âm thanh.</p>
+<p>Nhiều mở rộng của CTC đã được đề xuất, bao gồm Sequence Transducer bỏ giả định độc lập có điều kiện, Gram-CTC biên hóa trên lớp n-gram, và các biến thể có cấu trúc đoạn.</p>
+<p>HMM được phát triển từ thập niên 1960 và ứng dụng vào nhận dạng giọng nói từ thập niên 1970. Bài khảo sát của Rabiner là tài liệu kinh điển để bắt đầu.</p>
+<p>Các mô hình encoder-decoder xuất hiện năm 2014. Distill có một hướng dẫn sâu về attention trong encoder-decoder.</p>
+<h3 id="acknowledgements">Lời Cảm Ơn</h3>
+<p>Tôi đặc biệt biết ơn đội ngũ Distill vì đã cải thiện đáng kể chất lượng bài viết. Các góp ý của Chris Olah giúp cả phần chữ và phần hình tốt hơn nhiều; Shan Carter cải thiện đáng kể các hình; Ludwig Schubert hỗ trợ template Distill.</p>
+<p>Cảm ơn Sanjeev Satheesh, Chris Lengerich, Dan Jurafsky và các phản biện ẩn danh vì phản hồi của họ. Tôi cũng rất biết ơn Andrew Ng vì góp ý và sự hỗ trợ cho bài viết.</p>
+<h3 id="discussion-review">Thảo Luận Và Phản Biện</h3>
+<p>
+<a href="https://github.com/distillpub/post--ctc/issues/13">Phản biện 1 Ẩn danh</a><br/>
+<a href="https://github.com/distillpub/post--ctc/issues/14">Phản biện 2 Ẩn danh</a>
+</p>
+<d-footnote-list></d-footnote-list>
+<d-citation-list></d-citation-list>
+</d-appendix>
+<d-bibliography src="bibliography.bib"></d-bibliography>
+<distill-footer></distill-footer>
+
